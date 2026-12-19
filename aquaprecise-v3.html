@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>AquaPrecise AI | Every Drop Counts. Every Decision Matters.</title>
+    <meta name="claude:search"
+        content="A dark teal 3D plant digital-twin homepage for AquaPrecise AI, a precision irrigation platform. The page never moves: scrolling rotates and grows a Three.js flowering plant in a glass dish with glowing roots, while clear-glass panels with detailed stats fade in and out. Teardrop water drops fall in arcs onto the soil only while you scroll down, splash, then seep to glowing root tips; a pink bud at the top blooms at the end.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            color-scheme: dark;
+            --ink: #eef8f3;
+            --mute: #a3beb6;
+            --mint: #8de3b5;
+            --aq: #5fd6e6;
+            --gl: rgba(255, 255, 255, .055);
+            --gb: rgba(255, 255, 255, .17)
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            font-family: Inter, system-ui, sans-serif;
+            background: radial-gradient(75vmax 65vmax at 78% 58%, #16604f 0%, transparent 62%), radial-gradient(60vmax 50vmax at 4% 0%, #10413c 0%, transparent 65%), linear-gradient(160deg, #06141a, #0a2a28 60%, #0b3a31) fixed
+        }
+
+        #sp {
+            height: 900vh
+        }
+
+        #stage {
+            position: fixed;
+            inset: 0;
+            overflow: hidden
+        }
+
+        canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%
+        }
+
+        nav {
+            position: absolute;
+            top: calc(26px + env(safe-area-inset-top, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(1050px, calc(100% - 32px));
+            height: 54px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            padding: 0 10px 0 20px;
+            border-radius: 16px;
+            background: var(--gl);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            backdrop-filter: blur(16px) saturate(150%);
+            border: 1px solid var(--gb);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .25)
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font: 600 18px Sora, sans-serif
+        }
+
+        .logo:before {
+            content: "";
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--mint);
+            border-radius: 50% 0 50% 50%;
+            transform: rotate(-45deg);
+            box-shadow: 0 0 12px rgba(141, 227, 181, .6)
+        }
+
+        .links {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px
+        }
+
+        .links a {
+            font-size: 14px;
+            opacity: .85;
+            cursor: pointer
+        }
+
+        .cta {
+            margin-left: auto;
+            padding: 9px 18px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, .1);
+            border: 1px solid var(--gb);
+            color: var(--ink);
+            font: 500 14px Inter, sans-serif;
+            cursor: pointer
+        }
+
+        .slide {
+            position: absolute;
+            left: max(40px, 5.2vw);
+            top: 54%;
+            width: min(520px, calc(50vw - 40px));
+            z-index: 6;
+            transform: translateY(-50%) scale(.985);
+            opacity: 0;
+            filter: blur(16px);
+            pointer-events: none;
+            transition: opacity .55s ease, filter .55s ease, transform .55s ease
+        }
+
+        .slide.on {
+            opacity: 1;
+            filter: none;
+            transform: translateY(-50%);
+            pointer-events: auto
+        }
+
+        .st {
+            opacity: 0;
+            filter: blur(10px);
+            transition: opacity .35s, filter .35s
+        }
+
+        .on .st {
+            opacity: 1;
+            filter: none;
+            transition: opacity .6s ease, filter .6s ease;
+            transition-delay: calc(var(--i)*.06s + .08s)
+        }
+
+        .w {
+            display: inline-block;
+            opacity: 0;
+            filter: blur(6px);
+            transition: opacity .3s, filter .3s
+        }
+
+        .on .w {
+            opacity: 1;
+            filter: none;
+            transition: opacity .8s, filter .8s;
+            transition-delay: calc(var(--j)*.02s + .3s)
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 99px;
+            background: var(--gl);
+            border: 1px solid var(--gb);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            font-size: 11.5px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--mute);
+            margin-bottom: 20px
+        }
+
+        h1 {
+            font: 700 clamp(32px, 4vw, 56px)/1.06 Sora, sans-serif;
+            letter-spacing: -.02em;
+            margin: 0 0 18px
+        }
+
+        .ac {
+            background: linear-gradient(90deg, var(--mint), #c4f5dc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent
+        }
+
+        .slide p {
+            margin: 0 0 24px;
+            max-width: 480px;
+            color: var(--mute);
+            font-size: 16px;
+            line-height: 1.55
+        }
+
+        .bt {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .b1,
+        .b2 {
+            padding: 12px 20px;
+            border-radius: 12px;
+            font: 600 14px Inter, sans-serif;
+            cursor: pointer;
+            border: 1px solid var(--gb)
+        }
+
+        .b1 {
+            background: var(--mint);
+            color: #06281f;
+            border-color: transparent;
+            box-shadow: 0 0 24px rgba(141, 227, 181, .35)
+        }
+
+        .b2 {
+            background: var(--gl);
+            color: var(--ink);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px)
+        }
+
+        .gr {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 26px
+        }
+
+        .sc {
+            position: relative;
+            overflow: hidden;
+            min-height: 104px;
+            padding: 15px 18px;
+            border-radius: 16px;
+            background: var(--gl);
+            -webkit-backdrop-filter: blur(14px) saturate(140%);
+            backdrop-filter: blur(14px) saturate(140%);
+            border: 1px solid var(--gb);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18)
+        }
+
+        .sc:after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .2) 50%, transparent 70%);
+            transform: translateX(-120%)
+        }
+
+        .on .sc:after {
+            animation: sw 1.5s ease .5s
+        }
+
+        @keyframes sw {
+            to {
+                transform: translateX(120%)
+            }
+        }
+
+        .sl {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px
+        }
+
+        .sl:before {
+            content: "";
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            border: 1.5px solid var(--mint);
+            box-shadow: inset 0 0 0 4px rgba(141, 227, 181, .18)
+        }
+
+        .sv {
+            font: 600 28px Sora, sans-serif;
+            margin-top: 10px
+        }
+
+        .sv small {
+            font: 500 13px Inter, sans-serif;
+            color: var(--mint);
+            margin-left: 5px
+        }
+
+        .bar {
+            height: 6px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, .12);
+            margin-top: 12px;
+            overflow: hidden
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            border-radius: 9px;
+            background: linear-gradient(90deg, var(--aq), var(--mint))
+        }
+
+        .sk {
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            width: 104px;
+            height: 36px
+        }
+
+        .ring {
+            position: absolute;
+            right: 14px;
+            bottom: 12px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: conic-gradient(var(--mint) calc(var(--r, 25)*1%), rgba(255, 255, 255, .14) 0);
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            line-height: 1.15;
+            text-align: center
+        }
+
+        .ring:before {
+            content: "";
+            position: absolute;
+            inset: 6px;
+            border-radius: 50%;
+            background: #0d2f2b
+        }
+
+        .ring span {
+            position: relative
+        }
+
+        .ring b {
+            font-size: 12px
+        }
+
+        #rail {
+            position: absolute;
+            left: 50%;
+            top: 21%;
+            height: 62%;
+            width: 1px;
+            background: rgba(255, 255, 255, .18);
+            z-index: 5
+        }
+
+        #rd {
+            position: absolute;
+            left: -4px;
+            top: 0;
+            margin-top: -4px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--mint);
+            box-shadow: 0 0 12px var(--mint)
+        }
+
+        .rt {
+            position: absolute;
+            right: 14px;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 10.5px;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .55);
+            white-space: nowrap
+        }
+
+        #r1 {
+            top: 4%
+        }
+
+        #r2 {
+            bottom: 0
+        }
+
+        .mw {
+            position: absolute;
+            left: -7px;
+            bottom: -34px;
+            width: 14px;
+            height: 22px;
+            border: 2px solid rgba(255, 255, 255, .55);
+            border-radius: 8px
+        }
+
+        #hud {
+            position: absolute;
+            right: 3vw;
+            top: 57%;
+            z-index: 5;
+            font-size: 12.5px;
+            line-height: 1.9;
+            color: var(--mute)
+        }
+
+        #hud b {
+            font-weight: 500;
+            color: var(--ink)
+        }
+
+        #stage:before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(28vmax 34vmax at 75% 50%, rgba(141, 227, 181, .2), transparent 72%)
+        }
+
+        #stage:after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: radial-gradient(62% 78% at 75% 55%, transparent 42%, rgba(2, 12, 14, .5) 100%)
+        }
+
+        @media(max-width:900px) {
+            #stage:before {
+                background: radial-gradient(40vmax 40vmax at 50% 30%, rgba(141, 227, 181, .2), transparent 72%)
+            }
+
+            #stage:after {
+                background: none
+            }
+        }
+
+        @media(max-width:900px) {
+
+            .links,
+            #rail,
+            #hud {
+                display: none
+            }
+
+            .slide {
+                left: 16px;
+                width: calc(100% - 32px);
+                top: auto;
+                bottom: 24px;
+                transform: scale(.985)
+            }
+
+            .slide.on {
+                transform: none
+            }
+
+            .slide p {
+                font-size: 14px;
+                margin-bottom: 14px
+            }
+
+            .gr {
+                gap: 8px;
+                margin-top: 14px
+            }
+
+            .sc {
+                min-height: 78px;
+                padding: 10px 12px
+            }
+
+            .sv {
+                font-size: 21px;
+                margin-top: 6px
+            }
+
+            .ring,
+            .sk {
+                display: none
+            }
+
+            h1 {
+                font-size: 30px;
+                margin-bottom: 10px
+            }
+
+            .tag {
+                margin-bottom: 12px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="sp"></div>
+    <div id="stage">
+        <canvas id="c"></canvas>
+        <nav><span class="logo">AquaPrecise AI</span><span class="links"><a>Digital Twin</a><a>Water Analytics</a><a>AI
+                    Predictor</a><a>Platform</a></span><button class="cta">Launch App</button></nav>
+        <div id="rail"><span id="rd"></span><span class="rt" id="r1">Scroll to nourish &amp; rotate</span><span
+                class="rt" id="r2"></span><span class="mw"></span></div>
+        <div id="hud">Root Absorption: <b id="ha"></b><br>Droplet Count: <b id="hd"></b><br>3D Rotation: <b id="hr"></b>
+        </div>
+    </div>
+    <script>
+        const SL = [
+            ["Smart irrigation · Three.js interactive twin", "Every Drop Counts.", "Every Decision Matters.", "An intelligent digital twin platform that predicts, simulates, and optimizes every drop of water for smarter agriculture.", ["Explore Plant Twin", "How It Works (Scroll)"], [["Hydration Intake", "42", "mL/s", "spark"], ["Soil Moisture Level", "76%", "Optimal"], ["Root Nutrient Absorption", "Active", "· 94% Efficiency", 94], ["Growth Phase:", "Sprouting", "", "ring"]], "Plant Twin"],
+            ["01 · Soil & weather ingestion", "Every Sensor.", "One Live Model.", "Capacitive probes and weather feeds are ingested every five minutes, cleaned and merged into one field model, so every irrigation decision starts from the same ground truth.", ["Sync Weather & Sensors"], [["Nodes Online", "142", "/144", 98], ["Sync Interval", "5", "min"], ["Probe Depths", "10·30·60", "cm"], ["Forecast Feeds", "3", "sources"]], "Sensor Ingestion"],
+            ["02 · Crop-stage-aware AI", "Water Follows", "The Growth Stage.", "The model tracks crop stage from planting date, heat units and canopy data, then sets a daily target per zone instead of one flat schedule, with priority water at flowering.", ["Optimize Hydration"], [["Daily Target", "12", "mm"], ["Current Phase", "Bloom", "→ Fruit"], ["Crop Coefficient", "1.15", "Kc", 82], ["Critical Window", "Flowering", "active"]], "Root Hydration & Bloom"],
+            ["03 · Rainfall-aware scheduling", "Rain Decides,", "Not The Clock.", "Rain probability and soil absorption are checked before every cycle. When enough water is on its way, irrigation pauses and the saving is logged against the schedule.", ["Review Schedule"], [["Rain Forecast", "+14", "mm"], ["Irrigation", "Paused", "auto"], ["Water Saved", "32,000", "L"], ["Forecast Confidence", "87%", "", 87]], "Rainfall Scheduling"],
+            ["04 · Water-use dashboard", "Waste Down.", "Yield Protected.", "One live view of water used, waste avoided and plant stress in every field, so managers can prove savings and spot problem zones before yield is affected.", ["Disburse Saved Water"], [["Water Waste", "−34%", "vs. last season"], ["Water Stress", "Minimal", "all zones"], ["Litres per Hectare", "−21%", "", 79], ["Audit Report", "Ready", "PDF · CSV"]], "Water Dashboard"],
+            ["05 · Abnormal sensor alerts", "Catch Faults", "Before Crops Do.", "Every reading is compared with neighbouring nodes and its own history. Stuck, spiking or drifting sensors are flagged within minutes and recalibrated without a site visit.", ["Review Alerts"], [["Alert", "Node #14", "drift"], ["Status", "Calibrated", "auto", 100], ["Detection Time", "4", "min"], ["Action Needed", "None", "0 tasks"]], "Anomaly Alerts"],
+            ["06 · What-if water constraints", "Plan For Drought", "Before It Arrives.", "Replay your fields with less water. The sandbox shows the trade-off between yield, stress and cost so you can choose an allocation plan and push it to the live schedule.", ["Run Scenario"], [["Allocation", "25%", "drought"], ["Yield Impact", "−4.2%", "", 42], ["Peak Stress", "Moderate", "week 6"], ["Water Saved", "18%", "vs. baseline"]], "What-If Sandbox"],
+            ["07 · Low-connectivity support", "Works Where", "Signal Doesn’t.", "Remote fields keep running without coverage. Nodes send compact LoRaWAN payloads and the edge gateway executes schedules offline, then syncs automatically when the link returns.", ["Check Sync Status"], [["Payload", "1.4", "KB"], ["Protocol", "LoRaWAN", "low power"], ["Edge Gateway", "Offline OK", "", 100], ["Catch-up", "Auto", "on reconnect"]], "Offline Edge Sync"]];
+        const wd = (t, j) => t.split(' ').map((w, k) => `<span class="w" style="--j:${j + k}">${w}</span>`).join(' ');
+        const SPK = '<svg class="sk" viewBox="0 0 120 40"><polyline points="0,32 18,28 34,30 52,18 70,22 88,10 104,16 120,4" fill="none" stroke="#8de3b5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const stage = document.getElementById('stage'); let boost = 0, bonus = 0;
+        SL.forEach(c => {
+            const d = document.createElement('div'); d.className = 'slide';
+            d.innerHTML = `<span class="tag st" style="--i:0">${c[0]}</span><h1 class="st" style="--i:1">${c[1]}<br><span class="ac">${c[2]}</span></h1><p>${wd(c[3], 3)}</p><div class="bt st" style="--i:4">${c[4].map((b, k) => `<button class="${k ? 'b2' : 'b1'}">${b}</button>`).join('')}</div><div class="gr">${c[5].map((s, k) => `<div class="sc st" style="--i:${5 + k}"><div class="sl">${s[0]}</div><div class="sv"${s[3] == 'ring' ? ' id="gp"' : ''}>${s[1]}<small>${s[2] || ''}</small></div>${s[3] == 'spark' ? SPK : s[3] == 'ring' ? '<div class="ring" id="rg"><span>Phase<br><b id="rp">01/04</b></span></div>' : typeof s[3] == 'number' ? `<div class="bar"><i style="width:${s[3]}%"></i></div>` : ''}</div>`).join('')}</div>`; stage.appendChild(d)
+        });
+        stage.addEventListener('click', e => { if (e.target.closest('.b1,.b2')) { boost = 1; bonus = Math.min(bonus + .07, .3) } });
+        const slides = [...document.querySelectorAll('.slide')], rd = document.getElementById('rd'), r2 = document.getElementById('r2'); let cur = -1;
+        function upd() {
+            const mx = document.documentElement.scrollHeight - innerHeight, tp = mx > 0 ? scrollY / mx : 0, i = Math.min(SL.length - 1, Math.floor(tp * SL.length * .9999)); rd.style.top = tp * 100 + '%';
+            if (i !== cur) { cur = i; slides.forEach((s, k) => s.classList.toggle('on', k === i)); r2.textContent = i ? 'Stage 0' + i + ': ' + SL[i][6] : SL[0][6] }
+        }
+        addEventListener('scroll', upd); upd();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        try {
+            const T = THREE, cv = document.getElementById('c'), $ = id => document.getElementById(id);
+            const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2));
+            R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+            const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 100), D = 11.9; cam.position.set(0, 6, 11); cam.lookAt(0, 1.75, 0);
+            S.add(new T.HemisphereLight(0xbfeee0, 0x16403a, .95));
+            const dl = new T.DirectionalLight(0xfff4e0, 2.8); dl.position.set(-3, 9, 6); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024); dl.shadow.bias = -.0006; Object.assign(dl.shadow.camera, { left: -5, right: 5, top: 7, bottom: -3 }); S.add(dl);
+            const rl = new T.PointLight(0x5fd6e6, 1.4, 16); rl.position.set(3, 3, -4); S.add(rl);
+            const W = new T.Group(), TILT = new T.Group(), P = new T.Group(); S.add(W); W.add(TILT); TILT.add(P);
+            const cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = (x, a, b) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) }, V = (a, b, c) => new T.Vector3(a, b, c), BY = .85;
+            function mk(w, h, fn, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 4; return t }
+            const leafTex = mk(256, 256, (x, w, h) => {
+                const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, '#1d5a2c'); g.addColorStop(.6, '#2e8a3f'); g.addColorStop(1, '#4aa84e'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+                x.strokeStyle = 'rgba(200,235,160,.38)'; x.lineWidth = 1.5; for (let k = 0; k < 11; k++) { const y = h - 18 - k * 20;[-1, 1].forEach(d => { x.beginPath(); x.moveTo(w / 2, y); x.quadraticCurveTo(w / 2 + d * w * .22, y - 14, w / 2 + d * w * .46, y - 42); x.stroke() }) } x.fillStyle = '#bfe28a'; x.fillRect(w / 2 - 2, 0, 4, h)
+            });
+            const petTex = mk(128, 128, (x, w, h) => { const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, '#cfe9b0'); g.addColorStop(.35, '#ffffff'); g.addColorStop(1, '#f3f8ee'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,160,110,.28)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(w / 2, h); x.quadraticCurveTo(w / 2 + (i - 4) * 9, h * .5, w / 2 + (i - 4) * 14, h * .08); x.stroke() } });
+            const petTexPink = mk(128, 128, (x, w, h) => { const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, '#c8427a'); g.addColorStop(.4, '#ff77b0'); g.addColorStop(1, '#ffd0e4'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(165,45,95,.32)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(w / 2, h); x.quadraticCurveTo(w / 2 + (i - 4) * 9, h * .5, w / 2 + (i - 4) * 14, h * .08); x.stroke() } });
+            const soilTex = mk(256, 256, (x, w, h) => {
+                const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a2616'); g.addColorStop(1, '#6a4a2e'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+                for (let i = 0; i < 2400; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '20,10,5' : '200,170,130'},${Math.random() * .25})`; const s = Math.random() * 3 + .5; x.fillRect(Math.random() * w, Math.random() * h, s, s) }
+            }, [3, 1]);
+            const glowTex = mk(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(95,214,230,.6)'); g.addColorStop(1, 'rgba(95,214,230,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) });
+            // glass dish
+            const gm = new T.MeshStandardMaterial({ color: 0xcff5ee, transparent: true, opacity: .14, roughness: .05, side: T.DoubleSide, depthWrite: false });
+            const wallG = new T.Mesh(new T.CylinderGeometry(1.72, 1.72, 2.05, 64, 1, true), gm); wallG.position.y = -.28; TILT.add(wallG);
+            const gel = new T.Mesh(new T.CylinderGeometry(1.64, 1.64, 1.38, 48), new T.MeshStandardMaterial({ color: 0x5fe0d0, transparent: true, opacity: .1, depthWrite: false })); gel.position.y = -.56; TILT.add(gel);
+            const base = new T.Mesh(new T.CylinderGeometry(1.78, 1.78, .1, 64), new T.MeshStandardMaterial({ color: 0xcff5ee, transparent: true, opacity: .3, roughness: .05 })); base.position.y = -1.32; TILT.add(base);
+            const rimM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 });[.75, -1.3].forEach(y => { const r = new T.Mesh(new T.TorusGeometry(1.72, .028, 8, 80), rimM); r.rotation.x = Math.PI / 2; r.position.y = y; TILT.add(r) });
+            // floor rings, radial lines, glow
+            const fl = new T.Group(); fl.position.y = -1.42; W.add(fl);
+            [2.4, 3.4, 4.5].forEach(r => { const m = new T.Mesh(new T.RingGeometry(r, r + .025, 96), new T.MeshBasicMaterial({ color: 0x8de3b5, transparent: true, opacity: .09, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; fl.add(m) });
+            const lv = []; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; lv.push(Math.cos(a) * 2, 0, Math.sin(a) * 2, Math.cos(a) * 4.5, 0, Math.sin(a) * 4.5) }
+            const lgm = new T.BufferGeometry(); lgm.setAttribute('position', new T.Float32BufferAttribute(lv, 3)); fl.add(new T.LineSegments(lgm, new T.LineBasicMaterial({ color: 0x8de3b5, transparent: true, opacity: .1 })));
+            const gd = new T.Mesh(new T.CircleGeometry(3, 48), new T.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); gd.rotation.x = -Math.PI / 2; gd.position.y = -1.4; W.add(gd);
+            const haloT = mk(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(150,240,200,.55)'); g.addColorStop(.5, 'rgba(60,170,150,.18)'); g.addColorStop(1, 'rgba(60,170,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) });
+            const halo = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshBasicMaterial({ map: haloT, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); halo.position.set(0, 2.2, -3); W.add(halo);
+            const rim = new T.PointLight(0xffb3d6, 1.8, 14); rim.position.set(-3, 5, -4); W.add(rim);
+            // soil with mounded top and clods
+            const soilM = new T.MeshStandardMaterial({ map: soilTex, roughness: 1 }), topM = new T.MeshStandardMaterial({ map: soilTex, color: 0xb09a88, roughness: 1 });
+            const soil = new T.Mesh(new T.CylinderGeometry(1.64, 1.64, .62, 48), soilM); soil.position.y = .44; soil.receiveShadow = true; P.add(soil);
+            const sg0 = new T.RingGeometry(.02, 1.64, 48, 8), sp0 = sg0.attributes.position; for (let i = 0; i < sp0.count; i++) { const x = sp0.getX(i), y = sp0.getY(i); sp0.setZ(i, (Math.sin(x * 5) * Math.cos(y * 4) + Math.sin(x * 13 + y * 9) * .5) * .03 + (1 - Math.hypot(x, y) / 1.64) * .1) } sg0.computeVertexNormals();
+            const top = new T.Mesh(sg0, topM); top.rotation.x = -Math.PI / 2; top.position.y = .76; top.receiveShadow = true; P.add(top);
+            const clm = new T.MeshStandardMaterial({ color: 0x3b2818, roughness: 1 }); for (let i = 0; i < 22; i++) { const a = Math.random() * 6.283, r = .3 + Math.random() * 1.2, c = new T.Mesh(new T.DodecahedronGeometry(.05 + Math.random() * .06, 0), clm); c.scale.y = .6; c.position.set(Math.cos(a) * r, .8, Math.sin(a) * r); c.rotation.set(Math.random() * 3, Math.random() * 3, 0); c.castShadow = c.receiveShadow = true; P.add(c) }
+            const RC = [];// roots visible through the glass
+            const rm = new T.MeshStandardMaterial({ color: 0xe8dcc0, roughness: .7 }), rootC = new T.Color(0xe8dcc0), rootW = new T.Color(0xb9f2ee);
+            for (let i = 0; i < 30; i++) {
+                const a = Math.random() * 6.283, r = .3 + Math.random() * 1, d = -.5 - Math.random() * .5, pts = [];
+                for (let k = 0; k <= 4; k++) { const f = k / 4, rr = r * Math.pow(f, 1.3) + Math.sin(f * 7 + i) * .04 * f; pts.push(V(Math.cos(a) * rr, .13 + (d - .13) * Math.pow(f, .8), Math.sin(a) * rr)) }
+                const cu = new T.CatmullRomCurve3(pts); RC.push(cu); P.add(new T.Mesh(new T.TubeGeometry(cu, 18, .016 + Math.random() * .018, 5), rm));
+                for (let h = 0; h < 3; h++) { const q = cu.getPoint(.3 + Math.random() * .65), b = a + (Math.random() - .5) * 1.4, l = .15 + Math.random() * .25; P.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([q, q.clone().add(V(Math.cos(b) * l * .5, -.07, Math.sin(b) * l * .5)), q.clone().add(V(Math.cos(b) * l, -.15 - Math.random() * .1, Math.sin(b) * l))]), 8, .006, 4), rm)) }
+            }
+            // stem
+            const stalkM = new T.MeshStandardMaterial({ color: 0x4f9a45, roughness: .6 });
+            const stemM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), SEG = 48, RAD = 16, spP = [], spC = [], spI = [];
+            for (let k = 0; k <= SEG; k++) {
+                const f = k / SEG, cx = .06 * Math.sin(f * 2.6), cz = .04 * Math.sin(f * 3.3 + 1); let nd = 0; for (let n = 0; n < 10; n++)nd += Math.exp(-Math.pow((f - (.1 + n * .075)) / .018, 2));
+                const r = (.085 * (1 - f) + .032 * f) * (1 + .22 * Math.min(nd, 1) * (1 - f * .6)), cc = new T.Color(0x6b6a35).lerp(new T.Color(0x5fb84c), Math.pow(f, .7)).lerp(new T.Color(0xa56a52), Math.min(nd, 1) * .35);
+                for (let j = 0; j < RAD; j++) { const an = j / RAD * 6.2832, rr = r * (1 + .07 * Math.cos(an * 5)); spP.push(cx + Math.cos(an) * rr, f, cz + Math.sin(an) * rr); spC.push(cc.r, cc.g, cc.b) }
+            }
+            for (let k = 0; k < SEG; k++)for (let j = 0; j < RAD; j++) { const a = k * RAD + j, b = k * RAD + (j + 1) % RAD; spI.push(a, a + RAD, b, b, a + RAD, b + RAD) }
+            const sgm = new T.BufferGeometry(); sgm.setAttribute('position', new T.Float32BufferAttribute(spP, 3)); sgm.setAttribute('color', new T.Float32BufferAttribute(spC, 3)); sgm.setIndex(spI); sgm.computeVertexNormals();
+            const stem = new T.Mesh(sgm, stemM); stem.position.y = BY; stem.castShadow = true; P.add(stem);
+            // broad glossy leaves with side veins
+            const LL = 1.35, lg = new T.PlaneGeometry(1, LL, 8, 24).translate(0, LL / 2, 0), lp = lg.attributes.position;
+            for (let i = 0; i < lp.count; i++) { const t = lp.getY(i) / LL, sx = lp.getX(i), w = .78 * Math.pow(Math.sin(Math.PI * Math.pow(t, .7)), .85) * (1 - .1 * t), x = sx * w; lp.setX(i, x); lp.setZ(i, -Math.abs(x) * .45 + t * t * .45 + Math.sin(t * 14 + (sx > 0 ? 0 : 2)) * .02 * Math.abs(sx)) }
+            lg.computeVertexNormals();
+            const lm = new T.MeshStandardMaterial({ map: leafTex, bumpMap: leafTex, bumpScale: .5, roughness: .35, side: T.DoubleSide, emissive: 0x0a2a10, emissiveIntensity: .2 });
+            const leaves = []; for (let i = 0; i < 10; i++) { const p = new T.Object3D(), l = new T.Mesh(lg, lm); l.castShadow = true; l.position.z = .03; l.rotation.x = 1 - i * .04; p.add(l); p.rotation.y = i * 2.4; p.userData = { f: .1 + i * .075, i, s: .9 + Math.random() * .2 }; P.add(p); leaves.push(p) }
+            // real flowers: 5+5 white petals, calyx, stamens; buds are the same flower closed
+            const fpg = new T.PlaneGeometry(1, .8, 6, 14).translate(0, .4, 0), fpa = fpg.attributes.position;
+            for (let i = 0; i < fpa.count; i++) { const t = fpa.getY(i) / .8, sx = fpa.getX(i); fpa.setX(i, sx * .62 * Math.pow(Math.sin(Math.PI * Math.pow(t, .65)), .7)); fpa.setZ(i, t * t * .12 - sx * sx * .3 * t + Math.sin(t * 10) * .015 * Math.abs(sx)) }
+            fpg.computeVertexNormals();
+            const fpm = new T.MeshStandardMaterial({ map: petTex, side: T.DoubleSide, roughness: .55, emissive: 0x2a3a30, emissiveIntensity: .15 }), sepm = new T.MeshStandardMaterial({ color: 0x3f8a3a, roughness: .7 });
+            function mkFlower(L, fm, nn, sepS) {
+                fm = fm || fpm; nn = nn || 5; sepS = sepS || 1; const F = new T.Group(), H = new T.Group(), pv = []; if (L > .05) F.add(new T.Mesh(new T.CylinderGeometry(.018, .026, L, 8).translate(0, L / 2, 0), stalkM)); H.position.y = L; F.add(H);
+                [[nn, 0, 1, 1.25, .16], [nn, .63, .82, .95, .1]].forEach(([n, ph, sc, to, tc]) => { for (let i = 0; i < n; i++) { const q = new T.Object3D(), pt = new T.Mesh(fpg, fm); pt.scale.setScalar(sc); q.add(pt); q.rotation.y = i / n * 6.283 + ph; q.position.y = sc < 1 ? .03 : 0; H.add(q); pv.push([pt, to, tc, (Math.random() - .5) * .1, (sc < 1 ? .12 : 0) + i / n * .18]) } });
+                const sep = []; for (let i = 0; i < 6; i++) { const q = new T.Object3D(), c = new T.Mesh(new T.ConeGeometry(.07, .34 * sepS, 6).translate(0, .17 * sepS, 0), sepm); c.scale.set(2, 1, 1.4); c.rotation.x = .15; sep.push(c); q.add(c); q.rotation.y = i * 1.0472; q.position.y = -.01; H.add(q) }
+                const sv = [], ap = []; for (let i = 0; i < 22; i++) { const a = Math.random() * 6.283, r = .05 + Math.random() * .25, h = .16 + Math.random() * .16; sv.push(0, .03, 0, Math.cos(a) * r, .03 + h, Math.sin(a) * r); ap.push(Math.cos(a) * r, .03 + h, Math.sin(a) * r) }
+                const SG = new T.Group(), g1 = new T.BufferGeometry(), g2 = new T.BufferGeometry(); g1.setAttribute('position', new T.Float32BufferAttribute(sv, 3)); g2.setAttribute('position', new T.Float32BufferAttribute(ap, 3));
+                SG.add(new T.LineSegments(g1, new T.LineBasicMaterial({ color: 0xeaf5d0 })), new T.Points(g2, new T.PointsMaterial({ color: 0xffd54a, size: .06 })), new T.Mesh(new T.CylinderGeometry(.008, .014, .3, 6).translate(0, .15, 0), stalkM)); H.add(SG);
+                F.userData.upd = o => { pv.forEach(([m, to, tc, j, d]) => { const e = sm(o * 1.4 - d, 0, 1); m.rotation.x = tc + (to - tc) * e + j * e }); sep.forEach(c => { c.rotation.x = .12 + 1.15 * sm(o * 1.2, 0, 1) }); SG.scale.setScalar(.15 + .85 * o) }; F.traverse(o => { if (o.isMesh) o.castShadow = true }); return F
+            }
+            const fpmTop = fpm.clone(); fpmTop.map = petTexPink; fpmTop.color.set(0xff8ec0); fpmTop.emissive.set(0x8a1c4a); fpmTop.emissiveIntensity = .36; const bl = new T.PointLight(0xff8cb8, 0, 7); P.add(bl);
+            const flowers = [[0, 0, 1.22, 0], [.72, 1.2, 1.25, .95], [.5, 3.4, 1.05, .6], [.6, 5.3, 1, 1], [.34, 2.2, .95, .8]].map(([f, a, sz, tl], i) => { const o = new T.Object3D(), F = i ? mkFlower(.4) : mkFlower(.05, fpmTop, 8, 2); F.rotation.z = -tl; o.add(F); o.rotation.y = -a; o.userData = { f, a, sz, i, F, tl }; P.add(o); return o });
+            // real water drops (refractive teardrops) + light trails, only while scrolling down
+            const N = 150, K = 5, pos = new Float32Array(N * 3), al = new Float32Array(N), ag = new Float32Array(N), zs = new Float32Array(N).fill(1), vel = new Float32Array(N * 3), stt = new Uint8Array(N), lif = new Float32Array(N), loc = new Float32Array(N * 3), tpo = new Float32Array(N * K * 3), tal = new Float32Array(N * K);
+            const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3)); pg.setAttribute('a', new T.BufferAttribute(al, 1)); pg.setAttribute('r', new T.BufferAttribute(ag, 1)); pg.setAttribute('z', new T.BufferAttribute(zs, 1));
+            const pm = new T.ShaderMaterial({
+                transparent: true, depthWrite: false, depthTest: false, uniforms: { s: { value: 1 }, k: { value: 0 } },
+                vertexShader: 'attribute float a;attribute float r;attribute float z;varying float v;varying float q;uniform float s;void main(){v=a;q=r;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=z*.3*s/-m.z*(.45+.55*min(a*2.,1.));gl_Position=projectionMatrix*m;}',
+                fragmentShader: `uniform float k;varying float v;varying float q;
+void main(){vec2 p=vec2(gl_PointCoord.x-.5,.5-gl_PointCoord.y)*2.;float c=cos(q),s=sin(q);vec2 u=vec2(p.x*c+p.y*s,-p.x*s+p.y*c);
+float w=u.x<.15?.4*clamp((u.x+.95)/1.1,0.,1.):sqrt(max(.16-(u.x-.15)*(u.x-.15),0.));
+float e=smoothstep(0.,.07,w-abs(u.y));if(e<=0.)discard;
+vec2 h=(u-vec2(.15,0.))/.45;float hh=dot(h,h);float z=sqrt(max(1.-hh,0.));vec2 hs=vec2(h.x*c-h.y*s,h.x*s+h.y*c);vec3 n=normalize(vec3(hs,z+.15));
+vec3 L=normalize(vec3(-.5,.7,.6));float sp=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),40.);
+float rim=pow(1.-n.z,1.6);float ca=smoothstep(.6,0.,length(hs-vec2(.3,-.4)))*step(hh,1.);
+vec3 col=mix(vec3(.55,.86,.98),vec3(.08,.48,.68),rim*1.2)+vec3(sp)+vec3(.7,.95,1.)*ca;
+gl_FragColor=vec4(col,clamp((.3+rim*.55+sp+ca*.6)*e*v*k,0.,1.));}`});
+            const pts = new T.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 5; S.add(pts);
+            const tg2 = new T.BufferGeometry(); tg2.setAttribute('position', new T.BufferAttribute(tpo, 3)); tg2.setAttribute('a', new T.BufferAttribute(tal, 1));
+            const tm2 = new T.ShaderMaterial({
+                transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { s: { value: 1 }, k: { value: 0 } },
+                vertexShader: 'attribute float a;varying float v;uniform float s;void main(){v=a;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=.1*s/-m.z;gl_Position=projectionMatrix*m;}',
+                fragmentShader: 'uniform float k;varying float v;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.55,.9,1.,smoothstep(.5,0.,d)*v*k);}'
+            });
+            const trail = new T.Points(tg2, tm2); trail.frustumCulled = false; trail.renderOrder = 4; S.add(trail);
+            let halfW = 7, halfH = 4.3, tx = 0, kick = 0, sAcc = 0, cur = 0; const GR = -10, TV = new T.Vector3(), yAt = r => .78 + Math.max(0, 1 - r / 1.64) * .1;
+            const sM = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { s: { value: 1 }, k: { value: 1 } }, vertexShader: 'attribute float a;varying float v;uniform float s;void main(){v=a;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=.22*s/-m.z*(.6+.4*a);gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform float k;varying float v;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.5,.95,1.,smoothstep(.5,0.,d)*v*k);}' });
+            const SN = 56, sps = new Float32Array(SN * 3), sal = new Float32Array(SN), sPr = new Float32Array(SN).fill(-1), sSp = new Float32Array(SN), sC = new Uint8Array(SN), sS = new Float32Array(SN * 3);
+            const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sps, 3)); sg.setAttribute('a', new T.BufferAttribute(sal, 1)); const sPts = new T.Points(sg, sM); sPts.frustumCulled = false; sPts.renderOrder = 6; P.add(sPts);
+            const tipA = new Float32Array(RC.length), tipP = new Float32Array(RC.length * 3); RC.forEach((c, i) => { const e = c.getPoint(1); tipP.set([e.x, e.y, e.z], i * 3) });
+            const tg3 = new T.BufferGeometry(); tg3.setAttribute('position', new T.BufferAttribute(tipP, 3)); tg3.setAttribute('a', new T.BufferAttribute(tipA, 1)); const tipPts = new T.Points(tg3, sM); tipPts.frustumCulled = false; tipPts.renderOrder = 6; P.add(tipPts);
+            const rips = []; for (let i = 0; i < 10; i++) { const m = new T.Mesh(new T.RingGeometry(.9, 1, 40), new T.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData = { t: 1 }; P.add(m); rips.push(m) }
+            const free = () => { for (let n = 0; n < N; n++) { const i = (cur + n) % N; if (!stt[i]) { cur = i + 1; return i } } return -1 };
+            function spawn(i) {
+                const e = Math.random() < .72, x0 = e ? (Math.random() * 2 - 1) * halfW * 1.02 : (Math.random() < .5 ? -1 : 1) * halfW * 1.06, y0 = e ? halfH * 1.08 : halfH * (.05 + Math.random() * .95), r = Math.sqrt(Math.random()) * 1.35, an = Math.random() * 6.283, lx = Math.cos(an) * r, lz = Math.sin(an) * r, T0 = .6 + Math.random() * .3;
+                loc[i * 3] = lx; loc[i * 3 + 1] = yAt(r); loc[i * 3 + 2] = lz; TV.set(lx, yAt(r) + .03, lz); P.localToWorld(TV); const z0 = TV.z + (Math.random() - .5) * 2;
+                pos[i * 3] = x0; pos[i * 3 + 1] = y0; pos[i * 3 + 2] = z0; vel[i * 3] = (TV.x - x0) / T0; vel[i * 3 + 1] = (TV.y - y0 - .5 * GR * T0 * T0) / T0; vel[i * 3 + 2] = (TV.z - z0) / T0; lif[i] = T0; zs[i] = .8 + Math.random() * .45; stt[i] = 1
+            }
+            function hit(i) {
+                const lx = loc[i * 3], ly = loc[i * 3 + 1], lz = loc[i * 3 + 2]; TV.set(lx, ly + .03, lz); P.localToWorld(TV);
+                const rp = rips.find(m => m.userData.t >= 1); if (rp) { rp.position.set(lx, ly + .025, lz); rp.userData.t = 0; rp.visible = true }
+                for (let n = 0; n < 5; n++) { const j = free(); if (j < 0) break; pos[j * 3] = TV.x; pos[j * 3 + 1] = TV.y; pos[j * 3 + 2] = TV.z; vel[j * 3] = (Math.random() - .5) * 1.8; vel[j * 3 + 1] = 1.5 + Math.random() * 1.8; vel[j * 3 + 2] = (Math.random() - .5) * 1.2; lif[j] = .4 + Math.random() * .25; zs[j] = .3 + Math.random() * .2; stt[j] = 2 }
+                const k = sPr.findIndex(v => v < 0); if (k >= 0) { sPr[k] = 0; sSp[k] = .55 + Math.random() * .3; sC[k] = Math.random() * RC.length | 0; sS.set([lx, ly, lz], k * 3) }
+            }
+            function rain(dt) {
+                sAcc += dt * (act * 40 + boost * 50); while (sAcc >= 1) { sAcc--; const i = free(); if (i >= 0) spawn(i) }
+                kick *= Math.exp(-dt * 1.4);
+                for (let i = 0; i < N; i++) {
+                    const s = stt[i]; if (!s) { al[i] = 0; for (let j = 0; j < K; j++)tal[i * K + j] = 0; continue }
+                    vel[i * 3 + 1] += GR * dt; for (let c = 0; c < 3; c++)pos[i * 3 + c] += vel[i * 3 + c] * dt; lif[i] -= dt; ag[i] = Math.atan2(vel[i * 3 + 1], vel[i * 3]);
+                    if (s == 1) { al[i] = 1; if (lif[i] <= 0) { hit(i); stt[i] = 0; al[i] = 0 } } else { al[i] = cl(lif[i] * 3.5, 0, 1) * .9; if (lif[i] <= 0) { stt[i] = 0; al[i] = 0 } }
+                    for (let j = 1; j <= K; j++) { const n = i * K + j - 1; for (let c = 0; c < 3; c++)tpo[n * 3 + c] = pos[i * 3 + c] - vel[i * 3 + c] * .014 * j; tal[n] = stt[i] == 1 ? (1 - j / (K + 1)) * .7 : 0 }
+                }
+                for (let k = 0; k < SN; k++) {
+                    let q = sPr[k]; if (q < 0) { sal[k] = 0; continue } q += dt * sSp[k];
+                    if (q >= 1) { sPr[k] = -1; sal[k] = 0; tipA[sC[k]] = 1; kick = Math.min(kick + .07, .7); continue }
+                    sPr[k] = q; const c = RC[sC[k]]; let x, y, z;
+                    if (q < .4) { const u = q / .4, e = u * u, m = c.getPoint(.3); x = sS[k * 3] + (m.x - sS[k * 3]) * e; y = sS[k * 3 + 1] + (m.y - sS[k * 3 + 1]) * e; z = sS[k * 3 + 2] + (m.z - sS[k * 3 + 2]) * e }
+                    else { const u = (q - .4) / .6, m = c.getPoint(.3 + .7 * (1 - (1 - u) * (1 - u))); x = m.x; y = m.y; z = m.z }
+                    sps[k * 3] = x; sps[k * 3 + 1] = y; sps[k * 3 + 2] = z; sal[k] = Math.min(q * 10, 1) * (1 - sm(q, .85, 1))
+                }
+                for (let i = 0; i < tipA.length; i++)tipA[i] *= Math.exp(-dt * 2.2);
+                rips.forEach(m => { const d = m.userData; if (d.t >= 1) { m.visible = false; return } d.t += dt * 1.6; m.scale.setScalar(.12 + d.t * .55); m.material.opacity = Math.max(0, 1 - d.t) * .55 });
+                pg.attributes.position.needsUpdate = pg.attributes.a.needsUpdate = pg.attributes.r.needsUpdate = pg.attributes.z.needsUpdate = tg2.attributes.position.needsUpdate = tg2.attributes.a.needsUpdate = sg.attributes.position.needsUpdate = sg.attributes.a.needsUpdate = tg3.attributes.a.needsUpdate = true
+            }
+            function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); halfH = Math.tan(20 * Math.PI / 180) * D; halfW = halfH * cam.aspect; tx = w > 900 ? halfW * .5 : 0; W.position.x = tx; W.scale.setScalar(w > 900 ? 1.1 : .7); if (w <= 900) W.position.y = 1.2; else W.position.y = 0; pm.uniforms.s.value = tm2.uniforms.s.value = sM.uniforms.s.value = R.domElement.height / (2 * Math.tan(20 * Math.PI / 180)) }
+            addEventListener('resize', size); size();
+            let p = 0, g = 0, bn = 0, wet = .15, drive = 0, driveT = 0, act = 0, lastY = scrollY, last = performance.now();
+            const PH = ['Sprouting', 'Vegetative', 'Budding', 'Blooming'];
+            function frame(now) {
+                const dt = Math.min((now - last) / 1000, .05); last = now;
+                const mx = document.documentElement.scrollHeight - innerHeight, tp = mx > 0 ? scrollY / mx : 0; p += (tp - p) * Math.min(dt * 9, 1);
+                const dy = scrollY - lastY; lastY = scrollY; if (dy > 0) driveT += dy / innerHeight; drive += (driveT - drive) * Math.min(dt * 11, 1);
+                { const mv = driveT - drive > .006; act += ((mv ? 1 : 0) - act) * Math.min(dt * (mv ? 10 : 7), 1); pm.uniforms.k.value = tm2.uniforms.k.value = 1 }
+                bn += (bonus - bn) * Math.min(dt * 1.5, 1); g = cl(.12 + .88 * sm(p, 0, .8) + bn, 0, 1); const Hs = 2 + 1.15 * g, sx = .85 + g * .4;
+                stem.scale.set(sx, Hs, sx);
+                const off = f => [.06 * Math.sin(f * 2.6) * sx, .04 * Math.sin(f * 3.3 + 1) * sx];
+                leaves.forEach(l => { const f = l.userData.f, i = l.userData.i, u = i < 4 ? 1 : sm(g, .1 + (i - 4) * .08, .22 + (i - 4) * .08), o = off(f); l.position.set(o[0], BY + f * Hs, o[1]); l.scale.setScalar(u * (.5 + .22 * g) * (1.2 - f * .4) * l.userData.s + .001); l.children[0].rotation.x = (1.25 - i * .07) * (.35 + .65 * u) + Math.sin(now / 650 + i * 1.7) * .035 });
+                flowers.forEach(o => {
+                    const u = o.userData, top = u.i == 0, op = top ? sm(p, .8, .99) : [0, sm(g, .5, .75), sm(g, .55, .8), sm(g, .6, .85), sm(g, .45, .7)][u.i], f = u.f || 1, q = off(f);
+                    u.F.userData.upd(op); u.F.rotation.z = -u.tl + Math.sin(now / 800 + u.i * 2) * (top ? .02 : .05);
+                    o.scale.setScalar((.5 + .5 * op) * u.sz * sm(g, top ? .4 : .35, top ? .65 : .55) + .001);
+                    o.position.set(q[0] + (u.f ? Math.cos(u.a) * .04 : 0), BY + f * Hs, q[1] + (u.f ? Math.sin(u.a) * .04 : 0));
+                    if (top) { bl.position.set(q[0], BY + Hs + .7, q[1]); bl.intensity = op * 3 }
+                });
+                P.rotation.y = -.3 + p * Math.PI * 3; const tiltRad = cl(p, 0, 1) * (35 * Math.PI / 180); TILT.rotation.x = tiltRad; fl.rotation.y += dt * .3;
+                boost = Math.max(0, boost - dt * .5); wet += (cl(.15 + p * .7 + bn * 1.2 + boost * .3 + kick * .4, 0, 1) - wet) * Math.min(dt * 2, 1); const k = 1 - .3 * wet;
+                soilM.color.setRGB(k, k * .97, k * .94); rm.color.copy(rootC).lerp(rootW, wet * .6); rm.emissive.setRGB(.05, .55, .62).multiplyScalar(wet * .8);
+                rain(dt);
+                $('ha').textContent = '+' + Math.round(wet * 18) + ' ml'; $('hd').textContent = Math.round(act * 1420).toLocaleString() + '/s'; $('hr').textContent = Math.round(((P.rotation.y * 57.2958) % 360 + 360) % 360) + '° · Tilt ' + Math.round(tiltRad * 57.2958) + '°';
+                const gp = $('gp'); if (gp) { gp.textContent = PH[Math.min(3, Math.floor(g * 3.99))]; $('rp').textContent = '0' + Math.min(4, Math.floor(g * 3.99) + 1) + '/04'; $('rg').style.setProperty('--r', g * 100) }
+                R.render(S, cam); requestAnimationFrame(frame)
+            }
+            requestAnimationFrame(frame);
+        } catch (e) { console.error(e) }
+    </script>
+</body>
+
+</html>
