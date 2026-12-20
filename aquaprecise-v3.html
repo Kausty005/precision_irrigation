@@ -38,7 +38,11 @@
             margin: 0;
             color: var(--ink);
             font-family: Inter, system-ui, sans-serif;
-            background: radial-gradient(75vmax 65vmax at 78% 58%, #16604f 0%, transparent 62%), radial-gradient(60vmax 50vmax at 4% 0%, #10413c 0%, transparent 65%), linear-gradient(160deg, #06141a, #0a2a28 60%, #0b3a31) fixed
+            background:
+                radial-gradient(40vmax 34vmax at 90% 8%, rgba(255, 224, 146, .26) 0%, rgba(112, 198, 238, .16) 40%, transparent 74%),
+                radial-gradient(75vmax 48vmax at 74% 96%, rgba(42, 130, 66, .56) 0%, transparent 66%),
+                radial-gradient(65vmax 45vmax at 18% 98%, rgba(26, 94, 48, .5) 0%, transparent 68%),
+                linear-gradient(180deg, #124a7a 0%, #1e6e9e 28%, #1c6b70 52%, #175c37 76%, #0c341c 100%) fixed
         }
 
         #sp {
@@ -184,7 +188,8 @@
         h1 {
             font: 700 clamp(32px, 4vw, 56px)/1.06 Sora, sans-serif;
             letter-spacing: -.02em;
-            margin: 0 0 18px
+            margin: 0 0 18px;
+            text-shadow: 0 2px 16px rgba(4, 16, 24, .45)
         }
 
         .ac {
@@ -197,9 +202,10 @@
         .slide p {
             margin: 0 0 24px;
             max-width: 480px;
-            color: var(--mute);
+            color: #cde3dc;
             font-size: 16px;
-            line-height: 1.55
+            line-height: 1.55;
+            text-shadow: 0 1px 10px rgba(4, 16, 24, .42)
         }
 
         .bt {
@@ -244,7 +250,7 @@
             min-height: 104px;
             padding: 15px 18px;
             border-radius: 16px;
-            background: var(--gl);
+            background: rgba(6, 28, 28, .28);
             -webkit-backdrop-filter: blur(14px) saturate(140%);
             backdrop-filter: blur(14px) saturate(140%);
             border: 1px solid var(--gb);
@@ -421,7 +427,9 @@
             content: "";
             position: absolute;
             inset: 0;
-            background: radial-gradient(28vmax 34vmax at 75% 50%, rgba(141, 227, 181, .2), transparent 72%)
+            background:
+                radial-gradient(32vmax 36vmax at 76% 48%, rgba(162, 238, 194, .2), transparent 72%),
+                radial-gradient(48vmax 42vmax at 92% 4%, rgba(255, 234, 168, .18), transparent 65%)
         }
 
         #stage:after {
@@ -430,7 +438,9 @@
             inset: 0;
             z-index: 1;
             pointer-events: none;
-            background: radial-gradient(62% 78% at 75% 55%, transparent 42%, rgba(2, 12, 14, .5) 100%)
+            background:
+                linear-gradient(90deg, rgba(4, 18, 28, .34) 0%, rgba(4, 18, 28, .12) 48%, transparent 76%),
+                radial-gradient(62% 78% at 75% 55%, transparent 44%, rgba(3, 14, 16, .34) 100%)
         }
 
         @media(max-width:900px) {
@@ -543,7 +553,7 @@
             const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2));
             R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
             const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 100), D = 11.9; cam.position.set(0, 6, 11); cam.lookAt(0, 1.75, 0);
-            S.add(new T.HemisphereLight(0xbfeee0, 0x16403a, .95));
+            const hemiLight = new T.HemisphereLight(0xbfeee0, 0x16403a, .95); S.add(hemiLight);
             const dl = new T.DirectionalLight(0xfff4e0, 2.8); dl.position.set(-3, 9, 6); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024); dl.shadow.bias = -.0006; Object.assign(dl.shadow.camera, { left: -5, right: 5, top: 7, bottom: -3 }); S.add(dl);
             const rl = new T.PointLight(0x5fd6e6, 1.4, 16); rl.position.set(3, 3, -4); S.add(rl);
             const W = new T.Group(), TILT = new T.Group(), P = new T.Group(); S.add(W); W.add(TILT); TILT.add(P);
@@ -575,6 +585,42 @@
             const haloT = mk(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(150,240,200,.55)'); g.addColorStop(.5, 'rgba(60,170,150,.18)'); g.addColorStop(1, 'rgba(60,170,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) });
             const halo = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshBasicMaterial({ map: haloT, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); halo.position.set(0, 2.2, -3); W.add(halo);
             const rim = new T.PointLight(0xffb3d6, 1.8, 14); rim.position.set(-3, 5, -4); W.add(rim);
+            // slight warm sunray from upper-right onto the plant
+            const sunAccent = new T.PointLight(0xffe3a0, 1.35, 18); sunAccent.position.set(4.5, 6.2, 2.8); W.add(sunAccent);
+            const sunRayGroup = new T.Group(); W.add(sunRayGroup); const sunRayMats = [];
+            [[3.3, 3.6, -0.4, 2.2, 9.6, -0.48, 0.0, 0.13, 0.15], [4.1, 4.1, 0.5, 1.5, 9.8, -0.44, 1.7, 0.1, -0.2], [2.6, 3.4, 0.8, 1.1, 8.8, -0.52, 3.1, 0.09, 0.3], [4.8, 4.3, -0.8, 2.6, 10.2, -0.42, 4.5, 0.08, -0.1]].forEach(([rx, ry, rz, rw, rh, rotZ, phase, strength, rotY]) => {
+                const rmRay = new T.ShaderMaterial({
+                    transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+                    uniforms: { uTime: { value: 0 }, uPhase: { value: phase }, uStrength: { value: strength } },
+                    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+                    fragmentShader: 'uniform float uTime;uniform float uPhase;uniform float uStrength;varying vec2 vUv;void main(){float across=pow(sin(clamp(vUv.x,0.,1.)*3.14159265),2.4);float along=smoothstep(0.,.52,vUv.y)*smoothstep(1.,.72,vUv.y);float streak=.76+.24*sin(vUv.x*11.+uTime*.55+uPhase);float alpha=across*along*streak*uStrength;vec3 col=mix(vec3(.76,.97,.86),vec3(1.,.92,.68),smoothstep(.2,.9,vUv.y));gl_FragColor=vec4(col,alpha);}'
+                });
+                rmRay.userData = { baseStrength: strength };
+                const rayMesh = new T.Mesh(new T.PlaneGeometry(rw, rh), rmRay); rayMesh.position.set(rx, ry, rz); rayMesh.rotation.z = rotZ; rayMesh.rotation.y = rotY; rayMesh.renderOrder = 3; sunRayGroup.add(rayMesh); sunRayMats.push(rmRay);
+            });
+            // bottom natural grass meadow moving with scroll wind
+            const GRASS_N = 900, SEGS = 4, gPos = [], gUv = [], gPhase = [], gHeight = [], gCol = [], gIdx = [];
+            const cRoot = new T.Color('#0c3318'), cMid = new T.Color('#277e3d'), cTip = new T.Color('#66c656'), cSunTip = new T.Color('#97e06b'), tmpG = new T.Color(); let vOff = 0;
+            for (let b = 0; b < GRASS_N; b++) {
+                const gx = (Math.random() - .5) * 26, gz = 1.65 + Math.random() * 1.45, gy = -2.26 + (gz - 1.65) * .88, h = .65 + Math.random() * .72, wBase = .032 + Math.random() * .026, yaw = (Math.random() - .5) * .9, lean = (Math.random() - .35) * .24, ph = Math.random() * 6.283, rightKiss = Math.max(0, Math.min(1, (gx + 2) / 10)), cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+                for (let s = 0; s <= SEGS; s++) {
+                    const t = s / SEGS, w = wBase * (1 - t * .92), y = gy + t * h, cx = gx + lean * t * t, cz = gz + lean * .35 * t * t, px = cosY * w, pz = sinY * w;
+                    if (t < .45) tmpG.copy(cRoot).lerp(cMid, t / .45); else tmpG.copy(cMid).lerp(cTip, (t - .45) / .55);
+                    if (t > .5 && rightKiss > 0) tmpG.lerp(cSunTip, rightKiss * .38 * ((t - .5) / .5));
+                    gPos.push(cx - px, y, cz - pz, cx + px, y, cz + pz); gUv.push(0, t, 1, t); gPhase.push(ph, ph); gHeight.push(h, h); gCol.push(tmpG.r, tmpG.g, tmpG.b, tmpG.r, tmpG.g, tmpG.b);
+                }
+                for (let s = 0; s < SEGS; s++) { const a = vOff + s * 2; gIdx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) }
+                vOff += (SEGS + 1) * 2;
+            }
+            const grassGeo = new T.BufferGeometry();
+            grassGeo.setAttribute('position', new T.Float32BufferAttribute(gPos, 3)); grassGeo.setAttribute('uv', new T.Float32BufferAttribute(gUv, 2)); grassGeo.setAttribute('aPhase', new T.Float32BufferAttribute(gPhase, 1)); grassGeo.setAttribute('aHeight', new T.Float32BufferAttribute(gHeight, 1)); grassGeo.setAttribute('aColor', new T.Float32BufferAttribute(gCol, 3)); grassGeo.setIndex(gIdx);
+            const grassMat = new T.ShaderMaterial({
+                transparent: true, side: T.DoubleSide, depthWrite: true,
+                uniforms: { uTime: { value: 0 }, uScroll: { value: 0 }, uWind: { value: 0 } },
+                vertexShader: 'uniform float uTime;uniform float uScroll;uniform float uWind;attribute float aPhase;attribute float aHeight;attribute vec3 aColor;varying vec3 vColor;varying float vTip;void main(){vColor=aColor;vTip=uv.y;vec3 pos=position;float h=uv.y;float gustWave=sin(uScroll*24.-pos.x*.55+aPhase*.4);float breeze=sin(uTime*1.85+aPhase+pos.x*.35)*.085;float scrollWind=(.12+uWind*.48)*(.45+.55*gustWave)+uWind*.28;float bend=(breeze+scrollWind*(.65+.35*sin(uTime*3.1+aPhase)))*h*h*aHeight;pos.x+=bend;pos.z+=cos(uTime*1.45+aPhase)*(.04+uWind*.12)*h*h;pos.y-=abs(bend)*.2*h;gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);}',
+                fragmentShader: 'varying vec3 vColor;varying float vTip;void main(){float alpha=smoothstep(0.,.14,vTip)*(.92-.12*vTip);gl_FragColor=vec4(vColor,alpha);}'
+            });
+            const grassMesh = new T.Mesh(grassGeo, grassMat); grassMesh.frustumCulled = false; grassMesh.renderOrder = 2; S.add(grassMesh);
             // soil with mounded top and clods
             const soilM = new T.MeshStandardMaterial({ map: soilTex, roughness: 1 }), topM = new T.MeshStandardMaterial({ map: soilTex, color: 0xb09a88, roughness: 1 });
             const soil = new T.Mesh(new T.CylinderGeometry(1.64, 1.64, .62, 48), soilM); soil.position.y = .44; soil.receiveShadow = true; P.add(soil);
@@ -705,7 +751,8 @@ gl_FragColor=vec4(col,clamp((.3+rim*.55+sp+ca*.6)*e*v*k,0.,1.));}`});
                     o.position.set(q[0] + (u.f ? Math.cos(u.a) * .04 : 0), BY + f * Hs, q[1] + (u.f ? Math.sin(u.a) * .04 : 0));
                     if (top) { bl.position.set(q[0], BY + Hs + .7, q[1]); bl.intensity = op * 3 }
                 });
-                P.rotation.y = -.3 + p * Math.PI * 3; const tiltRad = cl(p, 0, 1) * (35 * Math.PI / 180); TILT.rotation.x = tiltRad; fl.rotation.y += dt * .3;
+                P.rotation.y = -.3 + p * Math.PI * 3; const sunBoost = cl(p, 0, 1); dl.intensity = 2.6 + sunBoost * 1.65; sunAccent.intensity = 1.2 + sunBoost * 1.75; hemiLight.intensity = .95 + sunBoost * .35; R.toneMappingExposure = 1.08 + sunBoost * .22; const stg = document.getElementById('stage'); if (stg) stg.style.setProperty('--sun', sunBoost.toFixed(3)); const tiltRad = cl(p, 0, 1) * (35 * Math.PI / 180); TILT.rotation.x = tiltRad; fl.rotation.y += dt * .3;
+                grassMat.uniforms.uTime.value = now * .001; grassMat.uniforms.uScroll.value = p; grassMat.uniforms.uWind.value = act; sunRayMats.forEach(m => { m.uniforms.uTime.value = now * .001; m.uniforms.uStrength.value = (m.userData.baseStrength || .12) * (1 + sunBoost * 1.15); });
                 boost = Math.max(0, boost - dt * .5); wet += (cl(.15 + p * .7 + bn * 1.2 + boost * .3 + kick * .4, 0, 1) - wet) * Math.min(dt * 2, 1); const k = 1 - .3 * wet;
                 soilM.color.setRGB(k, k * .97, k * .94); rm.color.copy(rootC).lerp(rootW, wet * .6); rm.emissive.setRGB(.05, .55, .62).multiplyScalar(wet * .8);
                 rain(dt);

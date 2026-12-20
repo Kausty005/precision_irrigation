@@ -48,7 +48,7 @@ const CAM_BUTTONS = [
   { id: 'top', label: 'Satellite' },
 ];
 
-export default function DigitalTwinPage({ onNavigate }) {
+export default function DigitalTwinPage({ onNavigate, isActive = true }) {
   const {
     crop,
     setCrop,
@@ -117,9 +117,18 @@ export default function DigitalTwinPage({ onNavigate }) {
   };
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
+    <div
+      style={{
+        position: 'relative',
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
+        display: isActive ? 'block' : 'none',
+      }}
+    >
       {/* Interactive 3D Smart Farm Diorama */}
       <FarmTwinCanvas
+        isActive={isActive}
         zones={zones}
         selectedZoneId={selectedZoneId}
         crop={crop}
@@ -146,7 +155,7 @@ export default function DigitalTwinPage({ onNavigate }) {
       <div
         style={{
           position: 'fixed',
-          top: 84,
+          top: 66,
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 25,

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+let cachedFarmTextures = null;
+
 function createCanvasTex(w, h, drawFn, repeat) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -15,7 +17,26 @@ function createCanvasTex(w, h, drawFn, repeat) {
   return tex;
 }
 
+function blendPixelBlock(data, w, h, x0, y0, bw, bh, cr, cg, cb, alpha) {
+  const inv = 1 - alpha;
+  const xEnd = Math.min(w, x0 + bw);
+  const yEnd = Math.min(h, y0 + bh);
+  for (let y = y0; y < yEnd; y++) {
+    let idx = (y * w + x0) * 4;
+    for (let x = x0; x < xEnd; x++) {
+      data[idx] = data[idx] * inv + cr * alpha;
+      data[idx + 1] = data[idx + 1] * inv + cg * alpha;
+      data[idx + 2] = data[idx + 2] * inv + cb * alpha;
+      idx += 4;
+    }
+  }
+}
+
 export function createFarmTextures() {
+  if (cachedFarmTextures) {
+    return cachedFarmTextures;
+  }
+
   // Plowed furrow soil texture with organic micro-grain
   const soilTex = createCanvasTex(
     512,
@@ -24,7 +45,6 @@ export function createFarmTextures() {
       ctx.fillStyle = '#5a412b';
       ctx.fillRect(0, 0, w, h);
 
-      // Furrow ridges
       for (let y = 0; y < h; y += 24) {
         const g = ctx.createLinearGradient(0, y, 0, y + 24);
         g.addColorStop(0, 'rgba(30, 18, 9, 0.42)');
@@ -34,15 +54,20 @@ export function createFarmTextures() {
         ctx.fillRect(0, y, w, 24);
       }
 
-      // Organic soil crumbs & stones
+      const img = ctx.getImageData(0, 0, w, h);
+      const data = img.data;
       for (let i = 0; i < 6500; i++) {
         const dark = Math.random() < 0.55;
-        ctx.fillStyle = dark
-          ? `rgba(24, 14, 7, ${0.15 + Math.random() * 0.25})`
-          : `rgba(176, 140, 102, ${0.1 + Math.random() * 0.2})`;
-        const sz = 1 + Math.random() * 3.2;
-        ctx.fillRect(Math.random() * w, Math.random() * h, sz, sz);
+        const sz = (1 + Math.random() * 3.2) | 0 || 1;
+        const x0 = (Math.random() * w) | 0;
+        const y0 = (Math.random() * h) | 0;
+        if (dark) {
+          blendPixelBlock(data, w, h, x0, y0, sz, sz, 24, 14, 7, 0.15 + Math.random() * 0.25);
+        } else {
+          blendPixelBlock(data, w, h, x0, y0, sz, sz, 176, 140, 102, 0.1 + Math.random() * 0.2);
+        }
       }
+      ctx.putImageData(img, 0, 0);
     },
     [3, 3]
   );
@@ -62,7 +87,6 @@ export function createFarmTextures() {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
 
-      // Horizontal sedimentary waves
       for (let k = 0; k < 14; k++) {
         ctx.strokeStyle =
           k > 8 ? 'rgba(95, 214, 230, 0.14)' : 'rgba(20, 12, 6, 0.28)';
@@ -77,12 +101,25 @@ export function createFarmTextures() {
         ctx.stroke();
       }
 
-      // Pebbles
+      const img = ctx.getImageData(0, 0, w, h);
+      const data = img.data;
       for (let i = 0; i < 2000; i++) {
-        ctx.fillStyle = `rgba(215, 195, 165, ${Math.random() * 0.12})`;
-        const r = 0.8 + Math.random() * 2.5;
-        ctx.fillRect(Math.random() * w, Math.random() * h, r, r);
+        const sz = (1 + Math.random() * 2.5) | 0;
+        blendPixelBlock(
+          data,
+          w,
+          h,
+          (Math.random() * w) | 0,
+          (Math.random() * h) | 0,
+          sz,
+          sz,
+          215,
+          195,
+          165,
+          Math.random() * 0.12
+        );
       }
+      ctx.putImageData(img, 0, 0);
     },
     [4, 1]
   );
@@ -122,18 +159,29 @@ export function createFarmTextures() {
       ctx.fillStyle = '#263235';
       ctx.fillRect(0, 0, w, h);
 
-      // Asphalt noise
+      const img = ctx.getImageData(0, 0, w, h);
+      const data = img.data;
       for (let i = 0; i < 2400; i++) {
-        ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
-        ctx.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+        blendPixelBlock(
+          data,
+          w,
+          h,
+          (Math.random() * w) | 0,
+          (Math.random() * h) | 0,
+          2,
+          2,
+          255,
+          255,
+          255,
+          Math.random() * 0.05
+        );
       }
+      ctx.putImageData(img, 0, 0);
 
-      // Edge curbs
       ctx.fillStyle = 'rgba(180, 200, 195, 0.35)';
       ctx.fillRect(0, 4, w, 4);
       ctx.fillRect(0, h - 8, w, 4);
 
-      // Center dashes
       ctx.fillStyle = 'rgba(247, 185, 85, 0.72)';
       for (let x = 16; x < w; x += 64) {
         ctx.fillRect(x, h / 2 - 2, 34, 4);
@@ -149,13 +197,18 @@ export function createFarmTextures() {
     (ctx, w, h) => {
       ctx.fillStyle = '#1e4a35';
       ctx.fillRect(0, 0, w, h);
+      const img = ctx.getImageData(0, 0, w, h);
+      const data = img.data;
       for (let i = 0; i < 4200; i++) {
-        ctx.fillStyle =
-          Math.random() < 0.5
-            ? `rgba(60, 145, 85, ${0.15 + Math.random() * 0.25})`
-            : `rgba(18, 45, 30, ${0.15 + Math.random() * 0.25})`;
-        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 4);
+        const x0 = (Math.random() * w) | 0;
+        const y0 = (Math.random() * h) | 0;
+        if (Math.random() < 0.5) {
+          blendPixelBlock(data, w, h, x0, y0, 2, 4, 60, 145, 85, 0.15 + Math.random() * 0.25);
+        } else {
+          blendPixelBlock(data, w, h, x0, y0, 2, 4, 18, 45, 30, 0.15 + Math.random() * 0.25);
+        }
       }
+      ctx.putImageData(img, 0, 0);
     },
     [6, 6]
   );
@@ -170,7 +223,7 @@ export function createFarmTextures() {
     ctx.fillRect(0, 0, 128, 128);
   });
 
-  return {
+  cachedFarmTextures = {
     soilTex,
     strataTex,
     canalTex,
@@ -178,4 +231,5 @@ export function createFarmTextures() {
     grassTex,
     glowTex,
   };
+  return cachedFarmTextures;
 }
