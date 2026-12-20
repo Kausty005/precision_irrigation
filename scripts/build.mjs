@@ -8,12 +8,12 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const assetsDir = path.join(distDir, 'assets');
 
-export function ensureDistHtml() {
+export function ensureDistHtml(version = Date.now()) {
   fs.mkdirSync(assetsDir, { recursive: true });
   const rawHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const distHtml = rawHtml.replace(
     '<script type="module" src="/src/main.jsx"></script>',
-    '<link rel="stylesheet" href="./assets/app.css" />\n    <script type="module" src="./assets/app.js"></script>'
+    `<link rel="stylesheet" href="./assets/app.css?v=${version}" />\n    <script type="module" src="./assets/app.js?v=${version}"></script>`
   );
   fs.writeFileSync(path.join(distDir, 'index.html'), distHtml, 'utf8');
 }

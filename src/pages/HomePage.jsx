@@ -1152,8 +1152,9 @@ gl_FragColor=vec4(col,clamp((.3+rim*.55+sp+ca*.6)*e*v*k,0.,1.));}`,
     }
 
     function frame(now) {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
+      const frameNow = Number.isFinite(now) ? now : performance.now();
+      const dt = Math.max(0, Math.min((frameNow - last) / 1000, 0.05));
+      last = frameNow;
       const mx = document.documentElement.scrollHeight - window.innerHeight;
       const tp = mx > 0 ? window.scrollY / mx : 0;
       p += (tp - p) * Math.min(dt * 9, 1);

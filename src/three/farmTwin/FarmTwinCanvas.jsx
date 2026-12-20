@@ -1198,10 +1198,11 @@ gl_FragColor=vec4(col,clamp((.35+rim*.5+sp+ca*.55)*e*v*k,0.,1.));}`,
         rafId = requestAnimationFrame(animate);
         return;
       }
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
+      const frameNow = Number.isFinite(now) ? now : performance.now();
+      const dt = Math.max(0, Math.min((frameNow - lastTime) / 1000, 0.05));
+      lastTime = frameNow;
       const st = liveStateRef.current;
-      const elapsed = now * 0.001;
+      const elapsed = frameNow * 0.001;
 
       if (camTargetRef.current?.pos && camTargetRef.current?.target) {
         camera.position.lerp(camTargetRef.current.pos, Math.min(dt * 4.5, 1));
@@ -1355,7 +1356,10 @@ gl_FragColor=vec4(col,clamp((.35+rim*.5+sp+ca*.55)*e*v*k,0.,1.));}`,
         const active = z?.valveOpen && st.availableWaterL > 10;
         b.mesh.visible = Boolean(active);
         if (active) {
-          b.phase = (b.phase + dt * 0.45) % 1;
+          const nextPhase = Number.isFinite(b.phase)
+            ? (((b.phase + dt * 0.45) % 1) + 1) % 1
+            : 0;
+          b.phase = Math.max(0, Math.min(0.9999, nextPhase));
           const pt = b.curve.getPoint(b.phase);
           b.mesh.position.copy(pt);
         }

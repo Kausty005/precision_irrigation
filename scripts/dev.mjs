@@ -41,6 +41,14 @@ async function start() {
     define: {
       'process.env.NODE_ENV': '"development"',
     },
+    plugins: [
+      {
+        name: 'refresh-dist-html',
+        setup(build) {
+          build.onEnd(() => ensureDistHtml());
+        },
+      },
+    ],
   });
 
   await ctx.watch();
@@ -58,7 +66,9 @@ async function start() {
     const ext = path.extname(filePath);
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      Pragma: 'no-cache',
+      Expires: '0',
     });
     fs.createReadStream(filePath).pipe(res);
   });

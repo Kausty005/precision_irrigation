@@ -31,7 +31,9 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(filePath);
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': 'no-cache',
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
   });
   fs.createReadStream(filePath).pipe(res);
 });
