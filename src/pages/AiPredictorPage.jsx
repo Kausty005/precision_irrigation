@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
 import {
   CloudRain,
-  Sliders,
-  AlertTriangle,
   Cpu,
   Bot,
   Send,
-  Sparkles,
   ArrowRight,
   Sprout,
 } from 'lucide-react';
 import { useFarmSimulation } from '../context/FarmSimulationContext';
 import { CROP_PROFILES } from '../services/simulationEngine';
+import IsometricFarmDiorama from '../three/IsometricFarmDiorama';
+
+function ringBg(pct, color = '#4ab548') {
+  const deg = Math.round((Math.min(100, Math.max(0, pct)) / 100) * 360);
+  return `conic-gradient(${color} ${deg}deg, #1a3634 ${deg}deg)`;
+}
 
 export default function AiPredictorPage({ onNavigate }) {
   const {
@@ -51,468 +54,299 @@ export default function AiPredictorPage({ onNavigate }) {
   };
 
   const stageInfo = CROP_PROFILES[crop].stages[stage];
-
-  // Build SVG polyline points for What-If yield curves
   const pts = whatIfProjection.points;
-  const toX = (idx) => 42 + (idx / Math.max(1, pts.length - 1)) * 390;
-  const toY = (val) => 176 - ((val - 50) / 56) * 146;
-  const scenarioLine = pts.map((p, i) => `${toX(i)},${toY(p.scenarioYield)}`).join(' ');
-  const baselineLine = pts.map((p, i) => `${toX(i)},${toY(p.baselineYield)}`).join(' ');
+  const yieldScore = Math.max(0, Math.min(100, 100 + whatIfProjection.yieldDeltaPct));
 
   return (
     <div className="page-shell">
       <div className="page-header">
         <div>
-          <span className="tag-pill">02 · 03 · 06 · Predictive Agronomy &amp; What-If Sandbox</span>
+          <span className="tag-pill">Crop &amp; Weather Planner · {crop} ({stage})</span>
           <h1 className="page-title">
-            AI Predictor &amp; <span className="ac">What-If Engine</span>
+            Crop &amp; <span className="ac">Weather Forecast</span>
           </h1>
           <p className="page-sub">
-            Simulate drought constraints, forecast rainfall pauses, inspect crop-stage Kc targets, or
-            switch to Sensorless AI inference.
+            See when your fields will dry out, check this week&apos;s rain plan, and test how dry weather affects your harvest.
           </p>
         </div>
         <button type="button" className="btn-primary" onClick={handlePreviewInTwin}>
-          Preview Scenario in 3D Twin <ArrowRight size={15} />
+          See This in 3D Farm <ArrowRight size={15} />
         </button>
       </div>
 
-      {/* Row 1: What-If Simulation Engine + Early Water Stress Warning */}
-      <div className="grid-2" style={{ marginBottom: 20 }}>
-        {/* What-If Simulation Engine */}
-        <section className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <div>
-              <h2 style={{ margin: 0, font: '600 18px Sora, sans-serif' }}>
-                What-If Simulation Engine
-              </h2>
-              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--mute)' }}>
-                Test reduced water supply, higher heatwaves, or zero rainfall across 8 weeks.
-              </p>
+      {/* Brightwind-style 3-Column Hero */}
+      <div className="bw-hero-grid">
+        {/* Left: Harvest Outlook Score + 8-Week Yield Bar Chart */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="glass-panel" style={{ padding: 20 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--mute)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Expected Harvest Outlook
             </div>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ padding: '6px 11px', fontSize: 11.5 }}
-              onClick={() => {
-                setWaterConstraintPct(50);
-                setTempOffsetC(3);
-                setRainOverridePct(15);
-              }}
-            >
-              Preset: −50% Drought
-            </button>
+            <div className="bw-hero-num" style={{ marginTop: 8 }}>
+              {yieldScore}<small>/100</small>
+            </div>
+            <div style={{ fontSize: 12.5, color: whatIfProjection.yieldDeltaPct < -8 ? 'var(--amber)' : '#8de3b5', marginTop: 8, fontWeight: 600 }}>
+              {whatIfProjection.yieldDeltaPct >= 0 ? `+${whatIfProjection.yieldDeltaPct}%` : `${whatIfProjection.yieldDeltaPct}%`} vs. normal season · {whatIfProjection.peakStressLabel} stress
+            </div>
           </div>
 
-          {/* Sliders */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+          <div className="glass-panel" style={{ padding: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <b style={{ fontSize: 13.5 }}>8-Week Crop Health</b>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ padding: '4px 10px', fontSize: 11.5 }}
+                onClick={() => {
+                  setWaterConstraintPct(50);
+                  setTempOffsetC(3);
+                  setRainOverridePct(15);
+                }}
+              >
+                Test 50% Drought
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${pts.length}, 1fr)`, gap: 6, alignItems: 'end', height: 84 }}>
+              {pts.map((p) => {
+                const hPx = Math.max(14, (p.scenarioYield / 105) * 68);
+                return (
+                  <div key={p.week} style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                    <div
+                      title={`${p.week}: ${p.scenarioYield}%`}
+                      style={{
+                        width: '100%',
+                        height: hPx,
+                        borderRadius: 6,
+                        background: p.scenarioYield < 75 ? '#e8a848' : 'linear-gradient(180deg, #63c95b, #3ca33b)',
+                      }}
+                    />
+                    <span style={{ fontSize: 9.5, color: 'var(--mute)' }}>{p.week}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Center: 3D Isometric Farm Diorama */}
+        <div className="bw-diorama-wrap">
+          <div className="bw-callout" style={{ top: 18, left: 8 }}>
+            <b>Daily Need: {stageInfo.dailyTargetMm} mm</b>
+            <span>{crop} · {stage}</span>
+          </div>
+          <div className="bw-callout" style={{ top: 24, right: 8 }}>
+            <b>Root Depth: {stageInfo.rootDepthCm} cm</b>
+            <span>Too dry below {CROP_PROFILES[crop].criticalStressBelow}%</span>
+          </div>
+          <div className="bw-callout" style={{ bottom: 26, left: 10 }}>
+            <b>Rain Chance: {rainOverridePct}%</b>
+            <span>Heat shift: {tempOffsetC >= 0 ? `+${tempOffsetC}°C` : `${tempOffsetC}°C`}</span>
+          </div>
+          <div className="bw-callout" style={{ bottom: 22, right: 10 }}>
+            <b>{sensorlessMode ? 'Weather Estimate On' : 'Ground Sensors On'}</b>
+            <span>{sensorlessMode ? 'No probes needed' : 'Live field probes'}</span>
+          </div>
+
+          <IsometricFarmDiorama height={380} mode="predictor" />
+        </div>
+
+        {/* Right: Crop Selectors, Rings & Dry-Weather Sliders */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="glass-panel" style={{ padding: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <b style={{ fontSize: 14.5 }}>Crop &amp; Water Balance</b>
+              <Sprout size={16} style={{ color: '#4ab548' }} />
+            </div>
+            <div className="bw-rings-row">
+              <div>
+                <div className="bw-ring" style={{ background: ringBg(waterConstraintPct, '#4ab548') }}>
+                  <div className="bw-ring-inner">{waterConstraintPct}%</div>
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--mute)' }}>Water Supply</div>
+              </div>
+              <div>
+                <div className="bw-ring" style={{ background: ringBg(rainOverridePct, '#2a8ea8') }}>
+                  <div className="bw-ring-inner">{rainOverridePct}%</div>
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--mute)' }}>Rain Chance</div>
+              </div>
+              <div>
+                <div className="bw-ring" style={{ background: ringBg(whatIfProjection.waterSavedPct, '#3ca33b') }}>
+                  <div className="bw-ring-inner">{whatIfProjection.waterSavedPct}%</div>
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--mute)' }}>Water Saved</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="grid-2" style={{ gap: 10 }}>
+              <label style={{ fontSize: 12, color: 'var(--mute)' }}>
+                Crop
+                <select
+                  value={crop}
+                  onChange={(e) => setCrop(e.target.value)}
+                  style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 10, background: '#0a2221', border: '1px solid rgba(141, 227, 181, 0.22)', color: '#eef8f3' }}
+                >
+                  {Object.keys(CROP_PROFILES).map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, color: 'var(--mute)' }}>
+                Stage
+                <select
+                  value={stage}
+                  onChange={(e) => setStage(e.target.value)}
+                  style={{ width: '100%', marginTop: 4, padding: '7px 9px', borderRadius: 10, background: '#0a2221', border: '1px solid rgba(141, 227, 181, 0.22)', color: '#eef8f3' }}
+                >
+                  {Object.keys(CROP_PROFILES[crop].stages).map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                <span style={{ color: 'var(--mute)' }}>Water Supply Allocation</span>
-                <b style={{ color: 'var(--mint)' }}>{waterConstraintPct}% ({100 - waterConstraintPct}% cut)</b>
+                <span style={{ color: 'var(--mute)' }}>Water Supply</span>
+                <b>{waterConstraintPct}%</b>
               </div>
-              <input
-                type="range"
-                min={25}
-                max={100}
-                step={5}
-                value={waterConstraintPct}
-                onChange={(e) => setWaterConstraintPct(Number(e.target.value))}
-                className="aq-range"
-              />
+              <input type="range" min={25} max={100} step={5} value={waterConstraintPct} onChange={(e) => setWaterConstraintPct(Number(e.target.value))} className="aq-range" />
             </div>
 
-            <div className="grid-2" style={{ gap: 12 }}>
+            <div className="grid-2" style={{ gap: 10 }}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span style={{ color: 'var(--mute)' }}>Temp Shift</span>
-                  <b style={{ color: tempOffsetC > 0 ? 'var(--amber)' : 'var(--ink)' }}>
-                    {tempOffsetC >= 0 ? `+${tempOffsetC}°C` : `${tempOffsetC}°C`}
-                  </b>
+                  <span style={{ color: 'var(--mute)' }}>Extra Heat</span>
+                  <b>{tempOffsetC >= 0 ? `+${tempOffsetC}°C` : `${tempOffsetC}°C`}</b>
                 </div>
-                <input
-                  type="range"
-                  min={-3}
-                  max={6}
-                  step={1}
-                  value={tempOffsetC}
-                  onChange={(e) => setTempOffsetC(Number(e.target.value))}
-                  className="aq-range"
-                />
+                <input type="range" min={-3} max={6} step={1} value={tempOffsetC} onChange={(e) => setTempOffsetC(Number(e.target.value))} className="aq-range" />
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span style={{ color: 'var(--mute)' }}>Rain Probability</span>
-                  <b style={{ color: 'var(--aq)' }}>{rainOverridePct}%</b>
+                  <span style={{ color: 'var(--mute)' }}>Rain %</span>
+                  <b>{rainOverridePct}%</b>
                 </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={rainOverridePct}
-                  onChange={(e) => setRainOverridePct(Number(e.target.value))}
-                  className="aq-range"
-                />
+                <input type="range" min={0} max={100} step={5} value={rainOverridePct} onChange={(e) => setRainOverridePct(Number(e.target.value))} className="aq-range" />
               </div>
             </div>
-          </div>
 
-          {/* Yield Impact Curve */}
-          <svg viewBox="0 0 460 205" style={{ width: '100%', height: 195, background: 'rgba(5,19,20,0.45)', borderRadius: 12 }}>
-            {[60, 75, 90, 100].map((v) => {
-              const y = toY(v);
-              return (
-                <g key={v}>
-                  <line x1="40" y1={y} x2="435" y2={y} stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" />
-                  <text x="8" y={y + 4} fill="#a3beb6" fontSize="10">
-                    {v}%
-                  </text>
-                </g>
-              );
-            })}
-            <polyline fill="none" stroke="rgba(95,214,230,0.55)" strokeWidth="2" strokeDasharray="5 5" points={baselineLine} />
-            <polyline fill="none" stroke="#8de3b5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={scenarioLine} />
-            {pts.map((p, idx) => (
-              <g key={p.week}>
-                <circle cx={toX(idx)} cy={toY(p.scenarioYield)} r="3.5" fill="#8de3b5" />
-                <text x={toX(idx)} y="194" textAnchor="middle" fill="#a3beb6" fontSize="10.5">
-                  {p.week}
-                </text>
-              </g>
-            ))}
-          </svg>
-
-          <div className="grid-3" style={{ gap: 10 }}>
-            <div style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>Projected Yield Impact</div>
-              <div style={{ font: '700 18px Sora, sans-serif', color: whatIfProjection.yieldDeltaPct < -8 ? 'var(--amber)' : 'var(--mint)' }}>
-                {whatIfProjection.yieldDeltaPct > 0 ? `+${whatIfProjection.yieldDeltaPct}%` : `${whatIfProjection.yieldDeltaPct}%`}
-              </div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>Peak Stress Risk</div>
-              <div style={{ font: '700 18px Sora, sans-serif', color: whatIfProjection.peakStress > 50 ? 'var(--coral)' : 'var(--amber)' }}>
-                {whatIfProjection.peakStressLabel}
-              </div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>Water Conserved</div>
-              <div style={{ font: '700 18px Sora, sans-serif', color: 'var(--aq)' }}>
-                {whatIfProjection.waterSavedPct}%
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Crop-Stage AI + Early Stress Warning + Sensorless Toggle */}
-        <section className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <div>
-              <h2 style={{ margin: 0, font: '600 18px Sora, sans-serif' }}>
-                Crop-Stage AI &amp; Early Stress Warning
-              </h2>
-              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--mute)' }}>
-                Detects potential wilting stress hours before visible crop damage occurs.
-              </p>
-            </div>
-            <span className="badge-ok">
-              <Sprout size={12} /> Kc {stageInfo.kc}
-            </span>
-          </div>
-
-          <div className="grid-2" style={{ gap: 10 }}>
-            <label style={{ fontSize: 12, color: 'var(--mute)' }}>
-              Active Crop Cultivar
-              <select
-                value={crop}
-                onChange={(e) => setCrop(e.target.value)}
-                style={{
-                  width: '100%',
-                  marginTop: 5,
-                  padding: '8px 10px',
-                  borderRadius: 9,
-                  background: '#082221',
-                  border: '1px solid var(--gb)',
-                  color: 'var(--ink)',
-                }}
-              >
-                {Object.keys(CROP_PROFILES).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label style={{ fontSize: 12, color: 'var(--mute)' }}>
-              Phenological Growth Stage
-              <select
-                value={stage}
-                onChange={(e) => setStage(e.target.value)}
-                style={{
-                  width: '100%',
-                  marginTop: 5,
-                  padding: '8px 10px',
-                  borderRadius: 9,
-                  background: '#082221',
-                  border: '1px solid var(--gb)',
-                  color: 'var(--ink)',
-                }}
-              >
-                {Object.keys(CROP_PROFILES[crop].stages).map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="grid-3" style={{ gap: 10 }}>
-            <div style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>Daily Water Target</div>
-              <div style={{ font: '600 17px Sora, sans-serif' }}>{stageInfo.dailyTargetMm} mm</div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>Active Root Depth</div>
-              <div style={{ font: '600 17px Sora, sans-serif', color: 'var(--mint)' }}>{stageInfo.rootDepthCm} cm</div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.04)' }}>
-              <div style={{ fontSize: 11, color: 'var(--mute)' }}>Critical Threshold</div>
-              <div style={{ font: '600 17px Sora, sans-serif', color: 'var(--amber)' }}>
-                {CROP_PROFILES[crop].criticalStressBelow}%
-              </div>
-            </div>
-          </div>
-
-          {/* Early Stress Horizon per Zone */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 12, color: 'var(--mute)' }}>Time-to-Stress Early Warning Horizon</div>
-            {zones.map((z) => {
-              const risk = computeZoneRisk(z.moisture);
-              const hrsLeft = Math.max(
-                0,
-                Math.round(((z.moisture - CROP_PROFILES[crop].criticalStressBelow) / (0.28 * z.drainageFactor)) * 3.5)
-              );
-              return (
-                <div
-                  key={z.id}
-                  style={{
-                    padding: '9px 12px',
-                    borderRadius: 10,
-                    background: 'rgba(6, 20, 26, 0.45)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    fontSize: 12.5,
-                  }}
-                >
-                  <div>
-                    <b>{z.name}</b> <span style={{ color: 'var(--mute)' }}>({Math.round(z.moisture)}%)</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ color: hrsLeft === 0 ? 'var(--coral)' : 'var(--mute)' }}>
-                      {hrsLeft === 0 ? 'Immediate stress!' : `~${hrsLeft}h buffer`}
-                    </span>
-                    <span style={{ fontWeight: 600, color: risk.color }}>{risk.label}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Sensorless Irrigation Intelligence Toggle */}
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 12,
-              background: sensorlessMode ? 'rgba(95, 214, 230, 0.12)' : 'rgba(255,255,255,0.04)',
-              border: sensorlessMode ? '1px solid var(--aq)' : '1px solid rgba(255,255,255,0.12)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 600, fontSize: 13.5 }}>
-                <Cpu size={15} style={{ color: 'var(--aq)' }} />
-                Sensorless Irrigation Intelligence
-                <span className="badge-info">Confidence: 92%</span>
-              </div>
-              <div style={{ fontSize: 11.5, color: 'var(--mute)', marginTop: 3 }}>
-                Computes virtual soil moisture via ETc + satellite weather without physical field probes.
-              </div>
-            </div>
             <button
               type="button"
               className={sensorlessMode ? 'btn-primary' : 'btn-secondary'}
-              style={{ padding: '7px 12px', fontSize: 12, whiteSpace: 'nowrap' }}
+              style={{ fontSize: 12, padding: '8px 12px' }}
               onClick={() => setSensorlessMode((v) => !v)}
             >
-              {sensorlessMode ? 'Active' : 'Enable'}
+              <Cpu size={14} /> {sensorlessMode ? 'No-Sensor Weather Mode: ON' : 'Use Weather Instead of Sensors'}
             </button>
           </div>
-        </section>
+        </div>
       </div>
 
-      {/* Row 2: 7-Day Rainfall Intelligence + Inline AI Irrigation Assistant */}
-      <div className="grid-2">
-        {/* 7-Day Advanced Rainfall Intelligence */}
-        <section className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <h2 style={{ margin: 0, font: '600 18px Sora, sans-serif' }}>
-                7-Day Rainfall Decision Matrix
-              </h2>
-              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--mute)' }}>
-                Decides whether to irrigate fully, partially, or skip based on precipitation probability &amp; soil intake.
-              </p>
+      {/* Bottom 4-Column Dry-Out Timer Cards */}
+      <h2 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 700 }}>When Will Each Field Need Water?</h2>
+      <div className="grid-4" style={{ marginBottom: 22 }}>
+        {zones.map((z) => {
+          const risk = computeZoneRisk(z.moisture);
+          const hrsLeft = Math.max(
+            0,
+            Math.round(((z.moisture - CROP_PROFILES[crop].criticalStressBelow) / (0.28 * z.drainageFactor)) * 3.5)
+          );
+          return (
+            <div key={z.id} className="glass-panel" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <b>{z.name}</b>
+                <span className={hrsLeft === 0 ? 'badge-danger' : risk.label === 'Low Risk' ? 'badge-warn' : 'badge-ok'}>
+                  {hrsLeft === 0 ? 'Water Now' : `~${hrsLeft}h left`}
+                </span>
+              </div>
+              <div style={{ fontSize: 28, fontWeight: 700 }}>{Math.round(z.moisture)}%</div>
+              <div style={{ fontSize: 12, color: 'var(--mute)' }}>{z.soilType} · {z.areaHa} Ha</div>
             </div>
-            <CloudRain size={20} style={{ color: 'var(--aq)' }} />
-          </div>
+          );
+        })}
+      </div>
 
+      {/* 7-Day Rain Plan + Ask a Question */}
+      <div className="grid-2">
+        <section className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>7-Day Rain &amp; Watering Plan</h2>
+            <CloudRain size={18} style={{ color: '#2a8ea8' }} />
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {forecast.map((f) => {
-              const decision =
+              const dec =
                 f.rainPct >= 65
-                  ? { label: 'Skip · Rain Pause', cls: 'badge-info', save: '3,400 L' }
+                  ? { label: 'Skip · Rain Expected', cls: 'badge-info' }
                   : f.rainPct >= 35
-                  ? { label: 'Partial 50% Pulse', cls: 'badge-ok', save: '1,650 L' }
-                  : { label: 'Full Cycle Scheduled', cls: 'badge-warn', save: '0 L' };
+                  ? { label: 'Half Watering', cls: 'badge-ok' }
+                  : { label: 'Water Normally', cls: 'badge-warn' };
               return (
                 <div
                   key={f.day}
                   style={{
                     padding: '9px 12px',
-                    borderRadius: 11,
-                    background: 'rgba(255,255,255,0.04)',
+                    borderRadius: 12,
+                    background: '#0a2221',
                     display: 'grid',
-                    gridTemplateColumns: '52px 58px 80px 1fr auto',
+                    gridTemplateColumns: '48px 50px 85px 1fr',
                     alignItems: 'center',
                     gap: 8,
-                    fontSize: 12.5,
+                    fontSize: 13,
                   }}
                 >
                   <b>{f.day}</b>
                   <span style={{ color: 'var(--amber)' }}>{f.tempC}°C</span>
                   <span style={{ color: 'var(--aq)' }}>{f.rainPct}% ({f.rainMm}mm)</span>
-                  <span className={decision.cls} style={{ justifySelf: 'start' }}>
-                    {decision.label}
-                  </span>
-                  <span style={{ fontSize: 11.5, color: 'var(--mint)' }}>+{decision.save}</span>
+                  <span className={dec.cls} style={{ justifySelf: 'end' }}>{dec.label}</span>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* Natural-Language AI Irrigation Assistant */}
         <section className="glass-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: 'rgba(141,227,181,0.16)',
-                border: '1px solid var(--gb-mint)',
-                display: 'grid',
-                placeItems: 'center',
-                color: 'var(--mint)',
-              }}
-            >
-              <Bot size={19} />
-            </div>
-            <div>
-              <h2 style={{ margin: 0, font: '600 18px Sora, sans-serif' }}>AI Irrigation Assistant</h2>
-              <div style={{ fontSize: 12, color: 'var(--mute)' }}>
-                Ask natural-language questions grounded in your live farm telemetry
-              </div>
-            </div>
+            <Bot size={20} style={{ color: '#3ca33b' }} />
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Ask a Watering Question</h2>
           </div>
-
-          <div
-            style={{
-              height: 230,
-              overflowY: 'auto',
-              padding: 12,
-              borderRadius: 12,
-              background: 'rgba(5, 19, 20, 0.5)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 9,
-            }}
-          >
+          <div style={{ height: 210, overflowY: 'auto', padding: 12, borderRadius: 14, background: '#0a2221', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {chatMessages.map((m) => (
               <div
                 key={m.id}
                 style={{
                   alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                   maxWidth: '88%',
-                  padding: '9px 12px',
+                  padding: '8px 12px',
                   borderRadius: 12,
                   fontSize: 12.5,
-                  lineHeight: 1.5,
-                  background: m.role === 'user' ? 'rgba(141,227,181,0.2)' : 'rgba(255,255,255,0.06)',
-                  border: m.role === 'user' ? '1px solid var(--gb-mint)' : '1px solid rgba(255,255,255,0.12)',
+                  background: m.role === 'user' ? 'rgba(141, 227, 181, 0.18)' : 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(141, 227, 181, 0.2)',
                 }}
               >
                 {m.text}
               </div>
             ))}
           </div>
-
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {[
-              'When should I irrigate?',
-              'What if water drops by 50%?',
-              'How does sensorless mode work?',
-            ].map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => askAssistant(q)}
-                style={{
-                  fontSize: 11.5,
-                  padding: '5px 10px',
-                  borderRadius: 99,
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  color: 'var(--mute)',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                <Sparkles size={11} style={{ color: 'var(--mint)' }} /> {q}
+            {['When should I irrigate?', 'What if water drops by 50%?'].map((q) => (
+              <button key={q} type="button" className="btn-secondary" style={{ fontSize: 11.5, padding: '5px 10px' }} onClick={() => askAssistant(q)}>
+                {q}
               </button>
             ))}
           </div>
-
           <form onSubmit={sendChat} style={{ display: 'flex', gap: 8 }}>
             <input
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder='Ask e.g. "When should I irrigate Zone 2?"'
-              style={{
-                flex: 1,
-                padding: '10px 12px',
-                borderRadius: 10,
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid var(--gb)',
-                color: 'var(--ink)',
-                fontSize: 13,
-                outline: 'none',
-              }}
+              placeholder="Ask about your fields..."
+              style={{ flex: 1, padding: '9px 12px', borderRadius: 99, background: '#0a2221', border: '1px solid rgba(141, 227, 181, 0.22)', color: '#eef8f3', fontSize: 13 }}
             />
             <button type="submit" className="btn-primary">
-              <Send size={15} /> Ask
+              <Send size={14} /> Ask
             </button>
           </form>
         </section>
